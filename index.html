@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Laporan Pengawas Sekolah</title>
+<style>
+:root{--p:#0f5c8e;--bg:#f2f5f8;--c:#fff;--t:#1b2733;--m:#64748b;--b:#d9e1e8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--t);font-size:14px}
+header{background:var(--p);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{font-size:17px;margin:0}main{max-width:1100px;margin:18px auto;padding:0 14px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:12px}.stat b{font-size:26px;display:block}.stat span{color:var(--m);font-size:12px}
+button,.btn{background:var(--p);color:#fff;border:0;border-radius:7px;padding:7px 12px;cursor:pointer;font-size:13px}
+button.g{background:#e8eef3;color:var(--t)}button.r{background:#b42318}button.ok{background:#17803d}button.s{padding:4px 8px;font-size:12px}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--b);border-radius:7px;font:inherit;background:#fff}
+label{display:block;font-size:12px;color:var(--m);margin:8px 0 3px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}th{font-size:12px;color:var(--m)}
+.badge{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}.Menunggu{background:#fff3cd;color:#8a6100}.Terverifikasi{background:#d1f2dd;color:#17803d}.Ditolak{background:#fde2e0;color:#b42318}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}.tabs button.on{background:var(--p);color:#fff}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs div{position:relative}.thumbs img{height:70px;border-radius:6px;border:1px solid var(--b)}
+.login{max-width:360px;margin:70px auto}.hint{color:var(--m);font-size:12px;margin-top:10px;line-height:1.6}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;overflow:auto;padding:16px;z-index:9}#ov .bar{max-width:800px;margin:0 auto 10px;display:flex;gap:8px}
+#sheet{background:#fff;max-width:800px;margin:0 auto;padding:36px 44px;color:#000;font-family:"Times New Roman",serif;font-size:13.5pt;line-height:1.5}
+.kop{text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:14px}.kop b{font-size:15pt;display:block}.kop small{font-size:10.5pt}
+#sheet h3{text-align:center;text-decoration:underline;margin:10px 0 0}#sheet .no{text-align:center;margin:0 0 14px}
+#sheet td{border:0;padding:1px 4px;font-size:inherit}.ttd{display:flex;justify-content:flex-end;margin-top:26px;text-align:center}.ttd div{width:50%}.ttd .sp{height:70px}
+.lamp{page-break-before:always;margin-top:30px}.lamp .ph{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lamp img{width:100%;border:1px solid #000}
+#ov+style{}.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.pk{background:#fff;color:var(--t);border:2px solid var(--b);text-align:left;padding:12px}.pk.on{border-color:var(--p);background:#eaf3fa}.pk small{display:block;color:var(--m);margin-top:4px}
+@media print{body *{visibility:hidden}#ov,#ov *{visibility:visible}#ov{position:static;background:none;padding:0;display:block!important}#ov .bar{display:none}#sheet{position:absolute;left:0;top:0;width:100%;padding:0 10mm}header,main{display:none}}
+</style></head><body>
+<div id="app"></div>
+<div id="ov"><div class="bar"><button onclick="window.print()">Cetak / Simpan PDF</button><button class="g" onclick="ov.style.display='none'">Tutup</button></div><div id="sheet"></div></div>
+<script>
+const $=s=>document.querySelector(s),ov=$('#ov');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='lpsDB';let me=null,tab='home',editId=null,fotos=[];
+const def=()=>({cfg:{dinas:'DINAS PENDIDIKAN DAERAH',alamat:'Jl. Contoh No. 1, Makassar',kepala:'Nama Kepala Dinas, M.Pd.',nip:'19700101 199501 1 001',kota:'Makassar'},
+users:[{id:1,u:'admin',p:'admin123',role:'admin',nama:'Administrator',nip:'-',wil:''},{id:2,u:'dinas',p:'123',role:'dinas',nama:'Pegawai Dinas Contoh',nip:'19800101 200501 1 002',wil:''},{id:3,u:'pengawas1',p:'123',role:'pengawas',nama:'Drs. Contoh Pengawas, M.Pd.',nip:'19680505 199303 1 004',wil:'Kecamatan Tamalate'}],reports:[],n:10});
+let DB;try{DB=JSON.parse(localStorage.getItem(KEY))||def()}catch(e){DB=def()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){alert('Penyimpanan penuh. Kurangi jumlah/ukuran foto.')}}
+const tgl=d=>d?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'-';
+const hari=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5)+1;
+const uname=id=>(DB.users.find(x=>x.id==id)||{}).nama||'-';
+function login(){const u=DB.users.find(x=>x.u==$('#lu').value.trim()&&x.p==$('#lp').value);if(!u)return alert('Username atau password salah');me=u;tab='home';draw()}
+function draw(){if(!me){$('#app').innerHTML=`<div class="card login"><h2 style="margin-top:0">Laporan Pengawas Sekolah</h2><label>Username</label><input id="lu"><label>Password</label><input id="lp" type="password" onkeydown="if(event.key=='Enter')login()"><p><button onclick="login()" style="width:100%">Masuk</button></p><div class="hint">Akun contoh:<br>admin / admin123 &middot; dinas / 123 &middot; pengawas1 / 123</div></div>`;return}
+const tabs={pengawas:[['home','Beranda'],['baru','Buat Surat Keterangan']],dinas:[['home','Verifikasi Laporan']],admin:[['home','Semua Laporan'],['users','Pengguna'],['cfg','Pengaturan']]}[me.role];
+$('#app').innerHTML=`<header><h1>Laporan Pengawas Sekolah</h1><div>${esc(me.nama)} (${me.role}) <button class="g s" onclick="me=null;draw()">Keluar</button></div></header><main><div class="tabs">${tabs.map(t=>`<button class="${tab==t[0]?'on':'g'}" onclick="tab='${t[0]}';editId=null;fotos=[];draw()">${t[1]}</button>`).join('')}</div>${tab=='baru'?form():tab=='users'?users():tab=='cfg'?cfg():home()}</main>`;if(tab=='baru')ext()}
+function home(){const L=me.role=='pengawas'?DB.reports.filter(r=>r.uid==me.id):DB.reports;const c=k=>L.filter(r=>r.jenis==k).length,s=k=>L.filter(r=>r.status==k).length;
+return `<div class="grid"><div class="stat"><b>${L.length}</b><span>Total laporan</span></div><div class="stat"><b>${c('Izin')}</b><span>Izin</span></div><div class="stat"><b>${L.filter(r=>r.jenis.startsWith('Tugas')).length}</b><span>Tugas Kegiatan</span></div><div class="stat"><b>${c('Sakit')}</b><span>Sakit</span></div><div class="stat"><b>${c('Lain-lain')}</b><span>Lain-lain</span></div><div class="stat"><b>${s('Menunggu')}</b><span>Menunggu verifikasi</span></div><div class="stat"><b>${s('Terverifikasi')}</b><span>Terverifikasi</span></div></div>
+<div class="card tw"><table><tr><th>Tanggal</th>${me.role!='pengawas'?'<th>Pengawas</th>':''}<th>Jenis</th><th>Keterangan</th><th>Foto</th><th>Status</th><th>Aksi</th></tr>
+${L.slice().reverse().map(r=>`<tr><td>${tgl(r.mulai)}<br><small>s.d. ${tgl(r.selesai)}</small></td>${me.role!='pengawas'?`<td>${esc(uname(r.uid))}</td>`:''}<td>${r.jenis}</td><td>${r.d&&r.d[0]?'<b>'+esc(r.d[0].v)+'</b><br>':''}${esc(r.ket)}${r.cat?`<br><small>Catatan: ${esc(r.cat)}</small>`:''}</td><td>${r.fotos.length}</td><td><span class="badge ${r.status}">${r.status}</span></td><td>
+${me.role=='dinas'||me.role=='admin'?`<button class="ok s" onclick="ver(${r.id},'Terverifikasi')">Verifikasi</button> <button class="r s" onclick="ver(${r.id},'Ditolak')">Tolak</button> `:''}
+<button class="s" onclick="surat(${r.id})">Surat / Cetak</button>
+${me.role=='pengawas'&&r.status!='Terverifikasi'?` <button class="g s" onclick="del(${r.id})">Hapus</button>`:''}${me.role=='admin'?` <button class="g s" onclick="del(${r.id})">Hapus</button>`:''}</td></tr>`).join('')||'<tr><td colspan=7 style="color:var(--m)">Belum ada laporan.</td></tr>'}</table></div>`}
+const TJ={'Izin':{f:[['Jenis izin','Keperluan keluarga|Keperluan pribadi|Cuti|Lainnya'],['Alamat / tempat selama izin','']],k:'Alasan izin'},
+'Tugas Kegiatan':{f:[['Nama kegiatan',''],['Dasar penugasan (No. Surat Tugas)',''],['Tempat pelaksanaan / sekolah sasaran','']],k:'Uraian pelaksanaan dan hasil kegiatan'},
+'Sakit':{f:[['Keluhan / diagnosa',''],['Berobat ke (dokter / puskesmas / RS)','']],k:'Keterangan tambahan (istirahat, obat, dll.)'},
+'Lain-lain':{f:[['Perihal',''],['Ditujukan kepada (opsional)','']],k:'Uraian keterangan'}};
+const DESK={'Izin':'Izin keluarga, pribadi, atau cuti','Tugas Kegiatan':'Pelaksanaan tugas / kegiatan kepengawasan','Sakit':'Sakit, lengkap dengan surat dokter','Lain-lain':'Keterangan lain, perihal bebas'};
+function form(){const t=new Date().toISOString().slice(0,10);return `<div class="card"><h3 style="margin-top:0">Buat Surat Keterangan</h3><label>1. Pilih jenis surat keterangan</label><div class="pick">${Object.keys(TJ).map((k,i)=>`<button class="pk ${i?'':'on'}" data-k="${k}" onclick="pick('${k}')"><b>${k}</b><small>${DESK[k]}</small></button>`).join('')}</div><input type="hidden" id="fj" value="Izin">
+<div class="row"><div><label>Tanggal mulai</label><input type="date" id="fm" value="${t}"></div><div><label>Tanggal selesai</label><input type="date" id="fs" value="${t}"></div></div>
+<label style="margin-top:14px">2. Isi data</label><div id="ex"></div>
+<label>3. Isi surat keterangan (tempat menulis, bisa diubah sesuai kebutuhan)</label><textarea id="fi" rows="9" placeholder="Klik tombol di bawah untuk membuat draf otomatis, atau tulis sendiri isi surat di sini."></textarea><p style="margin:6px 0"><button class="g" onclick="draf()">Buat draf otomatis dari data di atas</button></p>
+<label>4. Foto lampiran (dokumentasi kegiatan, surat dokter/resep, surat tugas, dll.)</label><input type="file" id="ff" accept="image/*" multiple onchange="addF(this)"><div class="thumbs" id="th"></div><p><button onclick="kirim()">Simpan &amp; Ajukan Verifikasi</button></p></div>`}
+function pick(k){$('#fj').value=k;document.querySelectorAll('.pk').forEach(b=>b.classList.toggle('on',b.dataset.k==k));ext();$('#fi').value=''}
+function draf(){const J=$('#fj').value,m=$('#fm').value,e=$('#fs').value,v=i=>(($('#x'+i)||{}).value||'').trim()||'...',k=$('#fk').value.trim()||'...';
+const wk=m==e?'pada tanggal '+tgl(m):'selama '+hari(m,e)+' hari, mulai tanggal '+tgl(m)+' sampai dengan '+tgl(e);const a='Dengan ini saya menerangkan dengan sebenarnya bahwa ';
+$('#fi').value={'Izin':a+'saya tidak dapat melaksanakan tugas kepengawasan '+wk+' karena keperluan '+v(0).toLowerCase()+', dan berada di '+v(1)+'.\n\nAdapun alasan izin saya adalah: '+k,
+'Tugas Kegiatan':a+'saya telah melaksanakan tugas kegiatan kepengawasan berupa “'+v(0)+'” '+wk+', berdasarkan '+v(1)+', bertempat di '+v(2)+'.\n\nUraian pelaksanaan dan hasil kegiatan:\n'+k,
+'Sakit':a+'saya dalam keadaan sakit ('+v(0)+') sehingga tidak dapat melaksanakan tugas kepengawasan '+wk+'. Saya berobat ke '+v(1)+'.\n\nKeterangan tambahan: '+k,
+'Lain-lain':'Perihal: '+v(0)+(v(1)!='...'?'\nDitujukan kepada: '+v(1):'')+'\n\n'+a+'saya menerangkan hal yang berkaitan dengan tugas kepengawasan '+wk+', yaitu:\n'+k}[J]}
+function ext(){const t=TJ[$('#fj').value];$('#ex').innerHTML=t.f.map((f,i)=>`<label>${f[0]}</label>`+(f[1]?`<select id="x${i}">${f[1].split('|').map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="x${i}">`)).join('')+`<label>${t.k}</label><textarea id="fk" rows="4"></textarea>`}
+function addF(i){[...i.files].forEach(f=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);fotos.push(c.toDataURL('image/jpeg',.7));$('#th').innerHTML=fotos.map(x=>`<div><img src="${x}"></div>`).join('')};im.src=r.result};r.readAsDataURL(f)});i.value=''}
+function kirim(){const m=$('#fm').value,e=$('#fs').value,J=$('#fj').value,t=TJ[J];if(!m||!e||e<m)return alert('Tanggal tidak valid (selesai tidak boleh sebelum mulai).');
+const d=t.f.map((f,i)=>({l:f[0],v:$('#x'+i).value.trim()}));if(!d[0].v||!$('#fk').value.trim())return alert('Isi '+t.f[0][0]+' dan '+t.k.toLowerCase()+'.');
+if(!$('#fi').value.trim())draf();const tj=J=='Tugas Kegiatan'?d[2].v:J=='Izin'?d[1].v:'';
+DB.reports.push({id:DB.n++,uid:me.id,jenis:J,mulai:m,selesai:e,tujuan:tj,d,isi:$('#fi').value,ket:$('#fk').value,fotos,status:'Menunggu',cat:'',by:null,dibuat:new Date().toISOString().slice(0,10)});save();fotos=[];tab='home';draw()}
+function ver(id,st){const r=DB.reports.find(x=>x.id==id);const c=st=='Ditolak'?prompt('Alasan penolakan:')||'':'';r.status=st;r.cat=c;r.by=me.id;r.tv=new Date().toISOString().slice(0,10);save();draw()}
+function del(id){if(confirm('Hapus laporan ini?')){DB.reports=DB.reports.filter(x=>x.id!=id);save();draw()}}
+function users(){return `<div class="card tw"><table><tr><th>Nama</th><th>Username</th><th>Role</th><th>NIP</th><th>Wilayah</th><th></th></tr>${DB.users.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.u)}</td><td>${u.role}</td><td>${esc(u.nip)}</td><td>${esc(u.wil)}</td><td><button class="g s" onclick="resetP(${u.id})">Reset sandi</button> ${u.id>1?`<button class="r s" onclick="delU(${u.id})">Hapus</button>`:''}</td></tr>`).join('')}</table></div>
+<div class="card"><h3 style="margin-top:0">Tambah Pengguna</h3><div class="row"><div><label>Nama lengkap</label><input id="un"></div><div><label>NIP</label><input id="ui"></div><div><label>Username</label><input id="uu"></div><div><label>Password</label><input id="up"></div><div><label>Role</label><select id="ur"><option value="pengawas">Pengawas</option><option value="dinas">Pegawai Dinas</option><option value="admin">Admin</option></select></div><div><label>Wilayah binaan</label><input id="uw"></div></div><p><button onclick="addU()">Simpan</button></p></div>`}
+function addU(){const u=$('#uu').value.trim();if(!u||!$('#un').value||!$('#up').value)return alert('Nama, username, dan password wajib diisi.');if(DB.users.some(x=>x.u==u))return alert('Username sudah dipakai.');DB.users.push({id:DB.n++,u,p:$('#up').value,role:$('#ur').value,nama:$('#un').value,nip:$('#ui').value||'-',wil:$('#uw').value});save();draw()}
+function delU(id){if(confirm('Hapus pengguna?')){DB.users=DB.users.filter(x=>x.id!=id);save();draw()}}
+function resetP(id){const p=prompt('Sandi baru:');if(p){DB.users.find(x=>x.id==id).p=p;save()}}
+function cfg(){return `<div class="card"><h3 style="margin-top:0">Pengaturan Surat</h3><label>Kota (tempat surat dibuat)</label><input id="c_kota" value="${esc(DB.cfg.kota)}"><p><button onclick="DB.cfg.kota=$('#c_kota').value;save();alert('Tersimpan')">Simpan</button></p></div>`}
+function surat(id){const r=DB.reports.find(x=>x.id==id),u=DB.users.find(x=>x.id==r.uid)||{},c=DB.cfg,n=hari(r.mulai,r.selesai),v=r.by?uname(r.by):'';
+const J=r.jenis=='Tugas'?'Tugas Kegiatan':r.jenis,d=r.d||[],D=i=>esc((d[i]||{}).v||'-'),T=TJ[J]||{k:'Uraian'};
+const wk=r.mulai==r.selesai?`pada tanggal <b>${tgl(r.mulai)}</b>`:`selama <b>${n} hari</b>, terhitung mulai tanggal <b>${tgl(r.mulai)}</b> sampai dengan <b>${tgl(r.selesai)}</b>`;
+const isi={'Izin':`saya tidak dapat melaksanakan tugas kepengawasan ${wk}, karena izin dengan keperluan: <b>${D(0)}</b>, sebagaimana rincian di bawah ini.`,
+'Tugas Kegiatan':`saya telah melaksanakan tugas kegiatan kepengawasan ${wk}, sebagaimana rincian di bawah ini.`,
+'Sakit':`saya dalam keadaan sakit sehingga tidak dapat melaksanakan tugas kepengawasan ${wk}, sebagaimana rincian di bawah ini.`,
+'Lain-lain':`saya menerangkan hal yang berkaitan dengan tugas kepengawasan ${wk}, sebagaimana rincian di bawah ini.`}[J];
+const kode={'Izin':'IZN','Tugas Kegiatan':'TGS','Sakit':'SKT','Lain-lain':'LNN'}[J];
+const no=`${String(r.id).padStart(3,'0')}/SK-${kode}/${new Date(r.mulai).getFullYear()}`;
+const rows=(d.length?d:[]).map(x=>`<tr><td width="190" valign="top">${esc(x.l)}</td><td valign="top">: ${esc(x.v)||'-'}</td></tr>`).join('')+`<tr><td valign="top">${esc(T.k)}</td><td valign="top" style="white-space:pre-wrap">: ${esc(r.ket)}</td></tr>`;
+$('#sheet').innerHTML=`<h3>${J=='Lain-lain'?'SURAT KETERANGAN':'SURAT KETERANGAN '+J.toUpperCase()}</h3><p class="no">Nomor: ${no}</p>
+<p>Yang bertanda tangan di bawah ini:</p><table><tr><td width="190">Nama</td><td>: ${esc(u.nama)}</td></tr><tr><td>NIP</td><td>: ${esc(u.nip)}</td></tr><tr><td>Jabatan</td><td>: Pengawas Sekolah</td></tr><tr><td>Wilayah binaan</td><td>: ${esc(u.wil||'-')}</td></tr></table>
+${r.isi?`<p style="text-align:justify;white-space:pre-wrap">${esc(r.isi)}</p>`:`<p style="text-align:justify">Dengan ini menerangkan dengan sebenarnya bahwa ${isi}</p><table>${rows}</table>`}
+<p style="text-align:justify">Demikian surat keterangan ini saya buat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
+<div class="ttd"><div>${esc(c.kota)}, ${tgl(r.dibuat||r.tv||new Date().toISOString().slice(0,10))}<br>Yang membuat keterangan,<div class="sp"></div><b><u>${esc(u.nama)}</u></b><br>NIP. ${esc(u.nip)}</div></div>
+${v&&r.status=='Terverifikasi'?`<p style="font-size:10pt;margin-top:18px">Diverifikasi oleh ${esc(v)} pada ${tgl(r.tv)}</p>`:''}
+${r.fotos.length?`<div class="lamp"><h3>LAMPIRAN FOTO</h3><p class="no">${J} &ndash; ${esc(u.nama)} (${tgl(r.mulai)} s.d. ${tgl(r.selesai)})</p><div class="ph">${r.fotos.map((f,i)=>`<div><img src="${f}"><small>Foto ${i+1}</small></div>`).join('')}</div></div>`:''}`;ov.style.display='block';ov.scrollTop=0}
+draw();
+</script></body></html>
