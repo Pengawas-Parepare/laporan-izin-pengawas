@@ -153,7 +153,9 @@ function fmtDraw(){const F=FD[FJ];let o=document.getElementById('fo');if(!o){o=d
 o.innerHTML=`<div class="card" style="max-width:720px;margin:20px auto"><h3 style="margin-top:0">Ubah Format Surat</h3><div class="tabs">${Object.keys(FMT0).map(k=>`<button class="${k==FJ?'on':'g'}" onclick="fmtTab('${k}')">${FN[k]}</button>`).join('')}</div><p class="hint">Mengubah format surat <b>${esc(FN[FJ])}</b>. Perubahan semua jenis disimpan sekaligus dengan tombol Simpan, dan berlaku untuk surat yang dibuka atau dicetak, kecuali surat yang pernah diedit langsung.${FJ=='Izin'?'':' Tulis <b>{tanggal}</b> di tempat tanggal kegiatan akan muncul otomatis.'}</p><label>Kalimat pembuka isi surat</label><textarea id="fo1" rows="4">${esc(F.pembuka)}</textarea><label>Kalimat penutup</label><textarea id="fo2" rows="3">${esc(F.penutup)}</textarea>${FJ=='Izin'?'':`<label>Judul lampiran foto</label><input id="fo3" value="${esc(F.lampiran)}">`}<p><button onclick="fmtSave()">Simpan</button> <button class="g" onclick="fmtReset()">Kembalikan ${esc(FN[FJ])} ke Bawaan</button> <button class="g" onclick="document.getElementById('fo').remove()">Batal</button></p></div>`}
 function fmtSave(){if(me.role!='admin')return;fmtRead();DB.cfg.fmt=DB.cfg.fmt||{};Object.keys(FD).forEach(k=>{DB.cfg.fmt[k]={...FD[k]}});save();document.getElementById('fo')?.remove();alert('Format surat tersimpan.')}
 function fmtReset(){if(me.role!='admin'||!confirm('Kembalikan format '+FN[FJ]+' ke bawaan? (tekan Simpan untuk menerapkan)'))return;FD[FJ]={...FMT0[FJ]};fmtDraw()}
-function formatKosong(J){buildLetter(J,null)}
+function formDraft(J){if(!$('#fj')||$('#fj').value!=J||!$('#in1'))return null;const t=TJ[J],td=new Date().toISOString().slice(0,10),m=$('#fm').value||td,e=$('#fs').value||m,V=id=>$(id)?$(id).value.trim():'';
+return{preview:true,id:0,uid:me.role=='admin'&&$('#fu')?+$('#fu').value:me.id,v:2,jenis:J,mulai:m,selesai:e<m?m:e,d:t.f.map((f,i)=>({l:f[0],v:f[2]=='jam'?jamGet(i):V('#x'+i)})),ket:V('#fk'),fotos:[...fotos],status:'Menunggu',idn:{nama:V('#in1'),nip:V('#in2'),jabatan:V('#in3')||'Pengawas Sekolah',wil:V('#in4')},pem:V('#fp')||undefined,pen:V('#fn')||undefined}}
+function formatKosong(J){buildLetter(J,formDraft(J))}
 function surat(id){const r=DB.reports.find(x=>x.id==id);buildLetter(r.jenis=='Tugas'?'Tugas Kegiatan':r.jenis,r)}
 function buildLetter(J,r){const c=DB.cfg,blank=!r,u=blank?{}:(DB.users.find(x=>x.id==r.uid)||{}),leg=!blank&&r.v!=2,d=(r&&r.d)||[];
 const F=fmtGet(J),I=blank?{}:{...u,...(r.idn||{})},dot=n=>'.'.repeat(n),P=(v,n)=>(blank||!v)?dot(n||45):esc(v),V=(i,n)=>P((d[i]||{}).v,n);
@@ -171,11 +173,11 @@ else{ls=blank?dot(30):'';body=`<p style="text-align:justify">${pem((r&&r.pem)||F
 let foto='';if(!blank&&r.fotos.length)foto=`<div class="ph">${r.fotos.map((f,i)=>`<div><img data-fi="${i}" src="${f}"><small>Foto ${i+1}</small></div>`).join('')}</div>`;
 else if(blank&&nb)foto=`<div class="ph"${nb==1?' style="grid-template-columns:1fr"':''}>${Array.from({length:nb},(_,i)=>`<div style="border:1px solid #000;height:${nb==1?420:170}px;padding:4px;font-size:10pt">${nb==1?'':'Foto '+(i+1)}</div>`).join('')}</div>`;
 const lamp=foto?`<div class="lamp"><h3>${lh}</h3>${ls?`<p class="no">${ls}</p>`:''}${foto}</div>`:'';
-const idt=`<table>${row('Nama',blank?dot(45):esc(I.nama),0,150)+row('NIP',blank?dot(45):esc(I.nip),0,150)+row('Jabatan',esc(I.jabatan||'Pengawas Sekolah'),0,150)+(J=='Lain-lain'?row('Wilayah binaan',blank?dot(45):esc(I.wil||'-'),0,150):'')}</table>`;
+const idt=`<table>${row('Nama',blank?dot(45):(esc(I.nama)||dot(45)),0,150)+row('NIP',blank?dot(45):(esc(I.nip)||dot(45)),0,150)+row('Jabatan',esc(I.jabatan||'Pengawas Sekolah'),0,150)+(J=='Lain-lain'?row('Wilayah binaan',blank?dot(45):esc(I.wil||'-'),0,150):'')}</table>`;
 $('#sheet').innerHTML=`<p>Yth. KEPALA ${esc((c.dinas||'DINAS PENDIDIKAN').toUpperCase())}<br>di<br>Tempat</p><p>Dengan hormat,</p><p>Yang bertanda tangan di bawah ini:</p>${idt}${body}
 <p style="text-align:justify">${esc((r&&r.pen)||F.penutup).replace(/\n/g,'<br>')}</p>
 <div class="ttd"><div>Hormat saya,<br>${esc(I.jabatan||'Pengawas Sekolah')}<div class="sp">${!blank&&u.ttd?`<img data-sig="1" src="${u.ttd}">`:''}</div><b>${blank?'( '+dot(28)+' )':'<u>'+esc(I.nama)+'</u>'}</b><br>NIP. ${blank?dot(24):esc(I.nip)}</div></div>
-${!blank&&r.by&&r.status=='Terverifikasi'?`<p class="vf" style="font-size:10pt;margin-top:18px">Diverifikasi oleh ${esc(uname(r.by))} pada ${tgl(r.tv)}</p>`:''}${lamp}`;openSheet(r)}
+${!blank&&r.by&&r.status=='Terverifikasi'?`<p class="vf" style="font-size:10pt;margin-top:18px">Diverifikasi oleh ${esc(uname(r.by))} pada ${tgl(r.tv)}</p>`:''}${lamp}`;openSheet(r&&r.preview?null:r)}
 ttdInit('cv2');
 try{me=DB.users.find(x=>x.id==sessionStorage.getItem('lpsU'))||null;tab=sessionStorage.getItem('lpsT')||'home'}catch(e){}
 draw();
