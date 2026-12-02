@@ -44,7 +44,7 @@ table.rt td:last-child{flex-wrap:wrap;gap:6px}table.rt td:last-child::before{dis
 .ttd>div{width:70%}.lamp .ph{grid-template-columns:1fr}
 #pad .card{margin:10px auto}
 }
-@media print{body *{visibility:hidden}#ov,#ov *{visibility:visible}#ov{position:static;background:none;padding:0;display:block!important}#ov .bar{display:none}#sheet{position:absolute;left:0;top:0;width:100%;padding:0 10mm}header,main{display:none}}
+@media print{body *{visibility:hidden}#ov,#ov *{visibility:visible}#ov{position:static;background:none;padding:0;display:block!important}#ov .bar{display:none}#sheet{position:absolute;left:0;top:0;width:100%;padding:0 10mm}#sheet,#sheet *{outline:none!important;box-shadow:none!important}#sheet [data-fmt]{background:none!important}header,main{display:none}}
 </style></head><body>
 <div id="app"></div>
 <div id="ov"><div class="bar" style="flex-wrap:wrap"><button onclick="window.print()">Cetak / Simpan PDF</button><button class="g" id="bt" onclick="ttdViewer()" style="display:none">Bubuhkan / Hapus Tanda Tangan</button><button class="g" id="bt2" onclick="PADU=tU();$('#pad').style.display='block'" style="display:none">Gambar Tanda Tangan Baru</button><button class="g" id="be" onclick="toggleEdit()">Edit Surat</button><button class="ok" id="bs" style="display:none" onclick="saveSheet()">Simpan Perubahan Surat</button><button class="g" id="bk" style="display:none" onclick="resetSheet()">Kembalikan Format Asli</button><button class="g" onclick="closeSheet()">Tutup</button></div><div id="sheet"></div></div>
