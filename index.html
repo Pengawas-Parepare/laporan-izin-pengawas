@@ -54,7 +54,7 @@ table.rt td:last-child{flex-wrap:wrap;gap:6px}table.rt td:last-child::before{dis
 .cs .pb{margin:3px 0;text-align:left;white-space:normal}.cs .st{font-size:8pt;color:#444;margin-top:4px;display:flex;justify-content:space-between;align-items:flex-end;gap:6px}
 @media(max-width:620px){.rg{grid-template-columns:1fr}}
 .lp{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}.lp img{width:calc(25% - 3px);height:62px;object-fit:cover;border:1px solid #888}
-@media print{.stt,.nof{display:none!important}.lp img{height:22mm}}
+@media print{.stt,.fl{display:none!important}.lp img{height:22mm}}
 @media print{#sheet.rekap{position:static!important;width:auto!important;max-width:none!important;padding:0!important;margin:0!important}.rg{grid-template-columns:1fr 1fr!important}.cs{break-inside:avoid;page-break-inside:avoid}}
 </style></head><body>
 <div id="app"></div>
@@ -259,7 +259,7 @@ else if(J=='Izin')b=`<p class="pb">${esc(r.pem||F.pembuka||'Dengan ini melaporka
 else if(J=='Tugas Kegiatan')b=`<table>${R('Nama kegiatan',V(0))+R('Tanggal',tg)+R('Dasar penugasan (No. Surat Tugas)',V(1))+R('Tempat pelaksanaan / sekolah sasaran',V(2))+(jh?R('Jam per hari',jam):R('Jam Kegiatan',V(3)))}</table>`;
 else if(J=='Sakit')b=`<table>${R('Tgl Lapor',tgl(r.dibuat||r.mulai))+R('Tanggal sakit',tg)+R('Keterangan Dokter',V(0))+R('Keterangan tambahan',pre(r.ket))}</table>`;
 else b=`<table>${R('Tanggal',tg)+R('Perihal',V(0))+R('Tempat Kegiatan',V(1))+R('Uraian keterangan',pre(r.ket))}</table>`;
-return `<div class="cs"><h4><span>${n?n+'. ':''}${T}</span></h4>${idt}${b}${lampHtml(r)}<div class="st"><span><span class="stt">Status: ${esc(r.status)} · </span><span class="${r.fotos&&r.fotos.length?'':'nof'}">${r.fotos?r.fotos.length:0} foto lampiran</span></span>${u.ttd?`<img src="${u.ttd}" style="max-height:32px;max-width:90px">`:''}</div></div>`}
+return `<div class="cs"><h4><span>${n?n+'. ':''}${T}</span></h4>${idt}${b}${lampHtml(r)}<div class="st"><span><span class="stt">Status: ${esc(r.status)} · </span><span class="fl">${r.fotos?r.fotos.length:0} foto lampiran</span></span>${u.ttd?`<img src="${u.ttd}" style="max-height:32px;max-width:90px">`:''}</div></div>`}
 function showRekap(){const sh=$('#sheet');sh.className='rekap';sh.contentEditable='false';['be','bs','bk','bt','bt2','bsg','bsl'].forEach(i=>$(('#'+i)).style.display='none');
 if(!$('#pgst')){const st=document.createElement('style');st.id='pgst';st.textContent='@page{size:A4;margin:10mm}';document.head.appendChild(st)}ov.style.display='block';ov.scrollTop=0}
 let LAMP=false,RKM=null;
